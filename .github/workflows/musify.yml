@@ -9,30 +9,37 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: MUSIFY icon and name
+      - name: Remove Bloomee name
+        run: |
+          grep -rl "Bloomee" lib android/app/src/main 2>/dev/null | xargs sed -i 's/BloomeeTunes/MUSIFY/g; s/Bloomee Tunes/MUSIFY/g; s/Bloomee/MUSIFY/g' || true
+
+      - name: MUSIFY icon and poster
         run: |
           pip install pillow
           python3 - << 'PY'
-          from PIL import Image, ImageDraw, ImageFont
-          img = Image.new('RGB', (1024,1024), (10,10,18))
-          d = ImageDraw.Draw(img)
-          for y in range(1024):
-              d.line([(0,y),(1024,y)], fill=(10+y//12, 8, 28+y//10))
-          d.ellipse([112,112,912,912], outline=(212,175,55), width=18)
-          try:
-              f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 560)
-          except:
-              f = ImageFont.load_default()
-          d.text((512,512), 'M', font=f, fill=(212,175,55), anchor='mm')
-          img.save('/tmp/icon.png')
+          from PIL import Image
+          import os
+          icon = Image.open('icon.png').convert('RGB')
+          poster = Image.open('poster.png').convert('RGB')
+          for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+              path = f'android/app/src/main/res/{folder}'
+              os.makedirs(path, exist_ok=True)
+              icon.resize((size,size)).save(f'{path}/ic_launcher.png')
+              icon.resize((size,size)).save(f'{path}/ic_launcher_round.png')
+          os.makedirs('android/app/src/main/res/drawable', exist_ok=True)
+          poster.resize((1080,1920)).save('android/app/src/main/res/drawable/poster.png')
+          xml = '''<?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@android:color/black" />
+              <item>
+                  <bitmap android:gravity="fill" android:src="@drawable/poster" />
+              </item>
+          </layer-list>'''
+          for folder in ['drawable','drawable-v21']:
+              os.makedirs(f'android/app/src/main/res/{folder}', exist_ok=True)
+              open(f'android/app/src/main/res/{folder}/launch_background.xml','w').write(xml)
           PY
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          for s in "mipmap-mdpi 48" "mipmap-hdpi 72" "mipmap-xhdpi 96" "mipmap-xxhdpi 144" "mipmap-xxxhdpi 192"; do
-            set -- $s
-            mkdir -p android/app/src/main/res/$1
-            python3 -c "from PIL import Image; Image.open('/tmp/icon.png').resize(($2,$2)).save('android/app/src/main/res/$1/ic_launcher.png')"
-            cp android/app/src/main/res/$1/ic_launcher.png android/app/src/main/res/$1/ic_launcher_round.png
-          done
           sed -i 's/android:label="[^"]*"/android:label="MUSIFY"/' android/app/src/main/AndroidManifest.xml
           sed -i 's/android:roundIcon="[^"]*"/android:roundIcon="@mipmap\/ic_launcher_round"/' android/app/src/main/AndroidManifest.xml
 
@@ -61,10 +68,10 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --debug --target-platform android-arm64
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MUSIFY-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
