@@ -100,8 +100,8 @@ flutter_launcher_icons:
   android: true
   ios: true
   adaptive_icon_background: "assets/icons/bloomee_light_gradient.png"
-  adaptive_icon_foreground: "assets/icons/BloomeeTunes4ZoomedOut2.png"
-  image_path: "assets/icons/BloomeeLogoFG.png"
+  adaptive_icon_foreground:  "IMG-20270101-WA6572.png"
+  image_path:  "IMG-20270101-WA6572.png"
   min_sdk_android: 21 # android min sdk min:16, default 21
 
   macos:
@@ -123,7 +123,9 @@ flutter:
     - assets/icons/lazy_loading.png
     - assets/icons/BloomeeLogoFG.png
     - assets/icons/BloomeeLogo4.png
-    - assets/tray/
+    - assets/tray/    
+    - IMG-20270101-WA2328.png
+    - IMG-20270101-WA6572.png
     
   fonts:
     - family: Unageo
